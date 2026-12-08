@@ -11,7 +11,10 @@
 
     <!-- PWA: manifest link to external file -->
     <link rel="manifest" href="manifest.json" />
-    <link rel="apple-touch-icon" href="logo.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-title" content="لَكِ" />
+    <meta name="application-name" content="لَكِ" />
 
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -80,8 +83,7 @@
             align-items: center;
             text-align: center;
             background: #FAEAEE;
-            background-image: url('1.png');
-            background-size: cover;
+                        background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
             position: relative;
@@ -887,7 +889,16 @@
         .bottom-nav .nav-item.active{color:#EE93AC}
         .bottom-nav .nav-item.active i{color:#EE93AC}
         .lk-mark{display:inline-flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:1.7rem;font-weight:800;color:#D66C8A}
-        /* ===== end v15 ===== */
+
+        /* ===== PWA install message ===== */
+        .pwa-bar{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:1000;background:#fff;border:1px solid #F5C6CE;border-radius:16px;box-shadow:0 10px 26px rgba(94,40,60,.18);padding:12px 12px 12px 10px;display:flex;gap:10px;align-items:center;font-family:'Cairo',sans-serif;direction:rtl}
+        .pwa-bar img{width:44px;height:44px;border-radius:12px;flex-shrink:0}
+        .pwa-bar .pwa-t{flex:1;min-width:0;font-size:.82rem;color:#4A1F2E;line-height:1.6}
+        .pwa-bar .pwa-t b{display:block;font-size:.92rem;margin-bottom:2px}
+        .pwa-bar button{border:none;border-radius:12px;padding:8px 12px;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+        .pwa-bar .pwa-go{background:linear-gradient(135deg,#F4A6BC,#EC8BA6);color:#4A1F2E}
+        .pwa-bar .pwa-x{background:transparent;color:#8A6B74;padding:4px 6px;font-size:1rem}
+                /* ===== end v15 ===== */
 </style>
 <style id="lakiTheme">
 :root{--lk-p:#EE93AC;--lk-d:#D66C8A;--lk-l:#FDF2F5;--lk-bg:#FEF1F4}
@@ -3268,6 +3279,58 @@ const LK_IMG = {"hero": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD
         HQ.preg = HQ.preg.map(x => x[1] === 'fa-video' ? ["remoteList()", 'fa-video', 'استشارة عن بعد'] : x);
         HQ.birth = HQ.birth.map(x => x[1] === 'fa-video' ? ["remoteList()", 'fa-video', 'استشارة عن بعد'] : x);
         HQ.post = HQ.post.map(x => x[1] === 'fa-video' ? ["remoteList()", 'fa-video', 'استشارة عن بعد'] : x);
+
+        // ===== v19: general medical, obstetric, and children's appointments =====
+        SPD.gen = { n: 'طبيب عام', r: 'استشارة طبية عامة', e: 'gen', b: 'استشارة طبية عامة للحامل والأم والطفل: الأعراض، الفحوصات والتحاليل، والإحالة إلى التخصص المناسب.', s: ['استشارة طبية', 'التحاليل والفحوصات', 'الإحالة'], h: ['09:00', '10:30', '14:00', '16:00'] };
+        SPD.obs = { n: 'طبيبة توليد', r: 'استشارة ولادية', e: 'obs', b: 'خطة الولادة، علامات المخاض، ومتابعة ما بعد الولادة والتعافي الجسدي.', s: ['خطة الولادة', 'علامات المخاض', 'ما بعد الولادة'], h: ['09:00', '10:30', '12:00', '15:00'] };
+        ['gen', 'obs'].forEach(k => { if (!SPO.includes(k)) SPO.push(k); });
+        ['gen', 'obs', 'ped'].forEach(k => { if (!V18_DOCS.includes(k)) V18_DOCS.push(k); });
+        ['gen', 'obs', 'ped'].forEach(k => { if (!AV[k]) AV[k] = AV.gyn; });
+
+        // home categories: the three new consultations
+        const v19Add = (title, items) => { const c = HOME_CATS.find(x => x.t === title); if (c) items.forEach(it => { if (!c.items.some(x => x[2] === it[2])) c.items.push(it); }); };
+        v19Add('متابعة الحمل', [["doc('gen')", 'fa-stethoscope', 'استشارة طبية'], ["doc('obs')", 'fa-baby', 'استشارة ولادية']]);
+        v19Add('بعد الولادة والمولود', [["doc('ped')", 'fa-child', 'موعد أولادي']]);
+
+        // ===== PWA: install message and service worker (web app) =====
+        (function pwaSetup() {
+            let deferred = null;
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const isFile = location.protocol === 'file:';
+            const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const dismissed = () => { const t = +(localStorage.getItem('lk_pwa_x') || 0); return t && Date.now() - t < 7 * 864e5; };
+
+            if ('serviceWorker' in navigator && !isFile) {
+                window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+            }
+            window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showBar(); });
+            window.addEventListener('appinstalled', () => { deferred = null; hideBar(); });
+
+            function text() {
+                if (isFile) return ['افتحي التطبيق من الرابط المستضاف', 'لتثبيته كتطبيق ويب، افتحيه من عنوان الإنترنت (https) وليس من ملف على الجهاز.'];
+                if (isIOS) return ['ثبّتي التطبيق على هاتفكِ', 'اضغطي زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».'];
+                return ['ثبّتي التطبيق على جهازكِ', 'من قائمة المتصفح اختاري «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'];
+            }
+            function showBar() {
+                if (isStandalone || dismissed() || document.getElementById('pwaBar')) return;
+                const [t1, t2] = text();
+                const bar = document.createElement('div'); bar.id = 'pwaBar'; bar.className = 'pwa-bar';
+                bar.innerHTML = `<img src="icons/icon-192.png" alt="" /><div class="pwa-t"><b>${t1}</b>${t2}</div>` +
+                    (deferred ? '<button class="pwa-go" onclick="pwaInstall()">تثبيت</button>' : '') +
+                    '<button class="pwa-x" onclick="pwaClose()" aria-label="إغلاق">✕</button>';
+                document.body.appendChild(bar);
+            }
+            function hideBar() { const b = document.getElementById('pwaBar'); if (b) b.remove(); }
+            window.pwaClose = () => { localStorage.setItem('lk_pwa_x', String(Date.now())); hideBar(); };
+            window.pwaInstall = async () => {
+                if (!deferred) return;
+                deferred.prompt();
+                const r = await deferred.userChoice; deferred = null;
+                if (r.outcome === 'accepted') hideBar(); else pwaClose();
+            };
+            // show the message on the first visit in a browser (not installed)
+            if (!isStandalone && !dismissed()) setTimeout(showBar, 1200);
+        })();
     </script>
 
 </body>
