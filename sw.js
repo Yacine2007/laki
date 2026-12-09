@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and usable offline (app shell cached).
-const CACHE = 'laki-v1';
-const SHELL = ['./laki.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const CACHE = 'laki-v2';
+const SHELL = ['./laki.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
