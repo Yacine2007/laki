@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and usable offline.
 // Pre-caching is tolerant: a missing optional file must not stop the worker from installing.
 const CACHE = 'laki-v4';
-const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
+const SHELL = ['./', './index.html', './manifest.json', './icons/logo.png', './icons/logo.png', './icons/logo.png', './icons/logo.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
